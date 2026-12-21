@@ -15,6 +15,27 @@ Configuration of "entitlements" is encouraged, to lock down access to the REST A
 users.
 
 
+### YAML Type Instantiation
+
+By default, Apache Brooklyn parses YAML (e.g. blueprints submitted via the REST/CAMP API) using a
+restricted set of basic types, which safely excludes instantiation of arbitrary Java classes.
+
+The system property `org.apache.brooklyn.unsafe.YamlTypeInstantiation`, if set to `true`, switches
+YAML parsing to use SnakeYAML's full, unrestricted type resolution instead, allowing YAML content
+to instruct Brooklyn to instantiate **any** Java class available on the classpath, by name, via
+YAML type tags (e.g. `!!java.util.HashMap`). This is intentional, by-design behavior enabled only
+by this explicit opt-in flag: it is intended for advanced use cases where the YAML being parsed is
+fully trusted, and it is consistent with Brooklyn's threat model, under which an authenticated user
+entitled to submit blueprints is already treated as having code-execution-equivalent trust (see the
+[threat model](https://github.com/apache/brooklyn-server/blob/master/THREAT_MODEL.md)).
+
+This property is **disabled by default**, and should only be enabled if you understand and accept
+that doing so allows anyone able to submit YAML to Brooklyn (blueprints, catalog items, etc.) to
+instantiate arbitrary classes on Brooklyn's classpath, which, combined with classes available at
+runtime, can be escalated to remote code execution. It should never be enabled in a deployment
+where blueprint submitters are not fully trusted.
+
+
 ### Brooklyn user
 
 Users are strongly discouraged from running Brooklyn as root.
