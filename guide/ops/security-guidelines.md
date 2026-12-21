@@ -17,23 +17,30 @@ users.
 
 ### YAML Type Instantiation
 
-By default, Apache Brooklyn parses YAML (e.g. blueprints submitted via the REST/CAMP API) using a
-restricted set of basic types, which safely excludes instantiation of arbitrary Java classes.
+By default, Apache Brooklyn parses YAML (e.g. blueprints and catalog items submitted via the
+REST/CAMP API) using SnakeYAML's `SafeConstructor`, so that only a limited set of well-known,
+harmless types can be instantiated directly by the YAML, e.g. maps, lists, and strings.
 
-The system property `org.apache.brooklyn.unsafe.YamlTypeInstantiation`, if set to `true`, switches
-YAML parsing to use SnakeYAML's full, unrestricted type resolution instead, allowing YAML content
-to instruct Brooklyn to instantiate **any** Java class available on the classpath, by name, via
-YAML type tags (e.g. `!!java.util.HashMap`). This is intentional, by-design behavior enabled only
-by this explicit opt-in flag: it is intended for advanced use cases where the YAML being parsed is
-fully trusted, and it is consistent with Brooklyn's threat model, under which an authenticated user
-entitled to submit blueprints is already treated as having code-execution-equivalent trust (see the
+Older versions of Brooklyn, and other tools expecting default SnakeYAML behaviour, instead permit
+YAML to instantiate **any** Java type available on the classpath, by name, using tags such as
+`!!java.util.Date`. This full, unrestricted type resolution can be re-enabled by setting the
+following system property on the JVM used to run Brooklyn:
+
+    -Dorg.apache.brooklyn.unsafe.YamlTypeInstantiation=true
+
+This is intentional, by-design behavior, available only via this explicit opt-in flag, for
+advanced use cases such as short-term diagnosis or migrating blueprints that rely on the old
+behaviour, where the YAML being parsed is fully trusted. It is consistent with Brooklyn's threat
+model, under which an authenticated user entitled to submit blueprints is already treated as
+having code-execution-equivalent trust (see the
 [threat model](https://github.com/apache/brooklyn-server/blob/master/THREAT_MODEL.md)).
 
 This property is **disabled by default**, and should only be enabled if you understand and accept
 that doing so allows anyone able to submit YAML to Brooklyn (blueprints, catalog items, etc.) to
-instantiate arbitrary classes on Brooklyn's classpath, which, combined with classes available at
-runtime, can be escalated to remote code execution. It should never be enabled in a deployment
-where blueprint submitters are not fully trusted.
+instantiate arbitrary classes on the classpath, which, combined with other classes available at
+runtime, can be escalated to remote code execution (as with similar deserialization vulnerabilities
+in other systems). It should never be enabled on a server which parses YAML from untrusted or
+insufficiently-entitled users.
 
 
 ### Brooklyn user
@@ -52,28 +59,6 @@ use of the security features offered by the chosen object store.
 File-based persistence is also supported. Permissions of the files will automatically
 be 600 (i.e. read-write only by the owner). Care should be taken for permissions of the
 relevant mount points, disks and directories.
-
-
-### YAML Parsing
-
-By default, Apache Brooklyn parses YAML (for example blueprints and catalog items) using
-SnakeYAML's `SafeConstructor`, so that only a limited set of well-known, harmless types can be
-instantiated directly by the YAML, e.g. maps, lists, and strings.
-
-Older versions of Brooklyn, and other tools expecting default SnakeYAML behaviour, permit YAML
-to instantiate arbitrary Java types known to the JVM, using tags such as `!!java.util.Date`.
-This is strongly discouraged as it is unsafe: if an attacker can supply YAML to be parsed, 
-such tags can potentially be used to construct objects of attacker's choosing,
-which combined with other classes available on the classpath could be used to compromise the server
-(as with similar deserialization vulnerabilities in other systems).
-
-This behaviour can be reverted, e.g. for compatibility with blueprints relying on the old
-behaviour, by setting the following system property on the JVM used to run Brooklyn:
-
-    -Dorg.apache.brooklyn.unsafe.YamlTypeInstantiation=true
-
-This is strongly discouraged other than for short-term diagnosis or migration, and in particular
-should not be set on a server which parses YAML from untrusted or insufficiently-entitled users.
 
 
 ## Credential Storage
