@@ -4,16 +4,12 @@
 /* sticky footer */
 html {
     main {
-        min-height: calc(100vh - 50px - 3.5em);
+        min-height: calc(100vh - 50px - 9em);
     }
 
     footer {
-        height: 3.5em;
+        min-height: 9em;
         border-top: 1px solid #eee;
-
-        p {
-            height: 2em;
-        }
 
         .octicon-footer {
             color: $footer_icon_gray;
